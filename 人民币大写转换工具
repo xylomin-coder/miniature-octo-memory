@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人民币大写转换工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 0 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 16px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-color: #409eff;
+        }
+        .options {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .radio-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        button {
+            padding: 12px 20px;
+            background-color: #409eff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-right: 10px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #337ecc;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            font-size: 18px;
+            color: #333;
+            min-height: 50px;
+            word-break: break-all;
+        }
+        .tip {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #999;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>人民币大写转换工具</h1>
+        
+        <div class="input-group">
+            <label for="numberInput">请输入阿拉伯数字（支持整数/小数）：</label>
+            <input type="text" id="numberInput" placeholder="例如：45000 或 1234.56">
+        </div>
+
+        <div class="options">
+            <div class="radio-group">
+                <input type="radio" name="unit" id="yuan1" value="元" checked>
+                <label for="yuan1">单位：元</label>
+            </div>
+            <div class="radio-group">
+                <input type="radio" name="unit" id="yuan2" value="圆">
+                <label for="yuan2">单位：圆</label>
+            </div>
+        </div>
+
+        <button onclick="convert()">转换为大写</button>
+        <button onclick="copyResult()">复制结果</button>
+
+        <div id="result">转换结果将显示在这里...</div>
+        <div class="tip">提示：支持输入整数（如45000）或小数（如1234.56），结果可直接复制使用</div>
+    </div>
+
+    <script>
+        // 人民币大写转换核心函数
+        function convertNumberToChinese(num) {
+            // 验证输入是否为有效数字
+            if (isNaN(num) || num === '' || num === null) {
+                return '请输入有效的数字！';
+            }
+
+            // 处理负数
+            let isNegative = false;
+            if (num < 0) {
+                isNegative = true;
+                num = Math.abs(num);
+            }
+
+            // 定义数字和单位
+            const digitChars = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+            const unitChars = ['', '拾', '佰', '仟', '万', '拾', '佰', '仟', '亿', '拾', '佰', '仟'];
+            
+            // 拆分整数和小数部分
+            const [integerPart, decimalPart] = num.toString().split('.');
+            let chineseStr = '';
+
+            // 处理整数部分
+            if (integerPart !== '0') {
+                // 补零到12位（处理亿级）
+                const paddedInt = integerPart.padStart(12, '0');
+                // 按亿、万、个三级处理
+                const parts = [
+                    paddedInt.substring(0, 4), // 亿级
+                    paddedInt.substring(4, 8), // 万级
+                    paddedInt.substring(8, 12) // 个级
+                ];
+
+                for (let i = 0; i < parts.length; i++) {
+                    const part = parts[i];
+                    let partStr = '';
+                    let hasNonZero = false;
+
+                    for (let j = 0; j < 4; j++) {
+                        const digit = parseInt(part[j]);
+                        if (digit !== 0) {
+                            partStr += digitChars[digit] + unitChars[j];
+                            hasNonZero = true;
+                        } else if (hasNonZero && j < 3) {
+                            // 非末尾的零，且前面有非零数字时加零
+                            partStr += digitChars[0];
+                        }
+                    }
+
+                    // 去除末尾的零
+                    partStr = partStr.replace(/零$/, '');
+                    
+                    if (partStr) {
+                        if (i === 0) partStr += '亿';
+                        if (i === 1) partStr += '万';
+                        chineseStr += partStr;
+                    } else if (i === 1 && chineseStr && parts[2] && parts[2] !== '0000') {
+                        // 万级为零但亿级有值、个级有值时，加万
+                        chineseStr += '万';
+                    }
+                }
+
+                // 处理连续的零
+                chineseStr = chineseStr.replace(/零零+/g, '零');
+                // 处理亿/万后的零
+                chineseStr = chineseStr.replace(/亿零万/, '亿');
+                // 去除末尾的零
+                chineseStr = chineseStr.replace(/零$/, '');
+            } else {
+                chineseStr = digitChars[0];
+            }
+
+            // 添加元/圆单位
+            const unit = document.querySelector('input[name="unit"]:checked').value;
+            chineseStr += unit;
+
+            // 处理小数部分（角、分）
+            if (decimalPart && decimalPart.length > 0) {
+                const jiao = parseInt(decimalPart[0] || 0);
+                const fen = parseInt(decimalPart[1] || 0);
+                
+                if (jiao !== 0) {
+                    chineseStr += digitChars[jiao] + '角';
+                } else if (integerPart === '0' && fen !== 0) {
+                    // 整数部分为0且有分时，加零
+                    chineseStr += digitChars[0];
+                }
+
+                if (fen !== 0) {
+                    chineseStr += digitChars[fen] + '分';
+                }
+            } else {
+                // 无小数部分加整
+                chineseStr += '整';
+            }
+
+            // 处理负数前缀
+            if (isNegative) {
+                chineseStr = '负' + chineseStr;
+            }
+
+            // 处理开头的零（如0.56）
+            chineseStr = chineseStr.replace(/^零+/, '');
+            if (chineseStr === '') chineseStr = digitChars[0] + unit + '整';
+
+            return chineseStr;
+        }
+
+        // 转换按钮点击事件
+        function convert() {
+            const input = document.getElementById('numberInput').value.trim();
+            const result = convertNumberToChinese(parseFloat(input));
+            document.getElementById('result').textContent = result;
+        }
+
+        // 复制结果按钮点击事件
+        function copyResult() {
+            const resultText = document.getElementById('result').textContent;
+            if (resultText === '转换结果将显示在这里...' || resultText === '请输入有效的数字！') {
+                alert('暂无可复制的有效结果！');
+                return;
+            }
+            
+            // 创建临时输入框复制文本
+            const tempInput = document.createElement('input');
+            tempInput.value = resultText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            
+            alert('复制成功！');
+        }
+
+        // 按回车触发转换
+        document.getElementById('numberInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                convert();
+            }
+        });
+    </script>
+</body>
+</html>
